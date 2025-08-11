@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login y Registro</title>
+  <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background-color: #f3f3f3;
+    }
+    .formulario {
+      background: white;
+      padding: 20px;
+      max-width: 400px;
+      margin: auto;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    input {
+      width: 100%;
+      margin: 8px 0;
+      padding: 10px;
+      box-sizing: border-box;
+    }
+    button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+    .toggle-link {
+      margin-top: 10px;
+      text-align: center;
+      cursor: pointer;
+      color: #007bff;
+    }
+    .toggle-link:hover {
+      text-decoration: underline;
+    }
+    #captcha-container {
+  margin-top: 10px;
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: center;
+}
+
+  </style>
+</head>
+<body>
+
+  <!-- Login -->
+  <div class="formulario" id="login-form">
+    <h2>Iniciar sesión</h2>
+    <form id="form-login">
+      <input type="email" name="email" placeholder="Correo" required />
+      <input type="password" name="password" placeholder="Contraseña" required />
+      <button type="submit">Iniciar sesión</button>
+    </form>
+    <div class="toggle-link" onclick="mostrarRegistro()">¿Aún no te has registrado?</div>
+  </div>
+
+  <!-- Registro -->
+  <div class="formulario" id="register-form" style="display: none;">
+    <h2>Registrarse</h2>
+    <form id="form-register">
+      <input type="email" name="email" placeholder="Correo" required />
+      <input type="password" name="password" placeholder="Contraseña" required />
+      <button type="submit">Registrarse</button>
+    </form>
+    <div class="toggle-link" onclick="mostrarLogin()">¿Ya tienes una cuenta?</div>
+  </div>
+
+  <!-- reCAPTCHA único -->
+  <div id="captcha-container">
+    <div class="g-recaptcha" data-sitekey="6Lf6GZErAAAAAPkRj_EFXSmIsJWKp65Dlt8Qi86D"></div>
+  </div>
+
+  <script>
+    let formularioActual = "login";
+
+    function mostrarRegistro() {
+      document.getElementById('login-form').style.display = 'none';
+      document.getElementById('register-form').style.display = 'block';
+      formularioActual = "register";
+      grecaptcha.reset();
+    }
+
+    function mostrarLogin() {
+      document.getElementById('register-form').style.display = 'none';
+      document.getElementById('login-form').style.display = 'block';
+      formularioActual = "login";
+      grecaptcha.reset();
+    }
+
+    function obtenerToken() {
+      const token = grecaptcha.getResponse();
+      if (!token) {
+        alert("⚠️ Por favor completa el reCAPTCHA");
+        return null;
+      }
+      return token;
+    }
+
+    async function enviarDatos(endpoint, email, password, token) {
+      try {
+        const res = await fetch(`http://127.0.0.1:8000/${endpoint}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password, recaptcha_token: token }),
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          alert("✅ " + data.mensaje);
+        } else {
+          alert("❌ " + (data.detail || "Error desconocido"));
+        }
+      } catch (error) {
+        alert("❌ Error en la conexión: " + error.message);
+      }
+    }
+
+    // LOGIN
+    document.getElementById("form-login").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (formularioActual !== "login") return;
+
+      const email = e.target.email.value;
+      const password = e.target.password.value;
+      const token = obtenerToken();
+      if (token) {
+        await enviarDatos("login", email, password, token);
+        grecaptcha.reset();
+      }
+    });
+
+    // REGISTRO
+    document.getElementById("form-register").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (formularioActual !== "register") return;
+
+      const email = e.target.email.value;
+      const password = e.target.password.value;
+      const token = obtenerToken();
+      if (token) {
+        await enviarDatos("register", email, password, token);
+        grecaptcha.reset();
+      }
+    });
+  </script>
+</body>
+</html>
